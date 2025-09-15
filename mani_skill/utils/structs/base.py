@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING, Generic, List, TypeVar
+from typing import TYPE_CHECKING, Generic, List, TypeVar, Literal
 
 import numpy as np
 import sapien.physx as physx
@@ -165,7 +165,9 @@ class PhysxRigidBodyComponentStruct(PhysxRigidBaseComponentStruct[T], Generic[T]
     def get_disable_gravity(self) -> bool:
         return self.disable_gravity
 
-    # def get_inertia(self) -> numpy.ndarray[numpy.float32, _Shape, _Shape[3]]: ...
+    def get_inertia(self) -> torch.Tensor:
+        return self.inertia
+
     def get_linear_damping(self) -> float:
         return self.linear_damping
 
@@ -184,7 +186,9 @@ class PhysxRigidBodyComponentStruct(PhysxRigidBaseComponentStruct[T], Generic[T]
     def set_disable_gravity(self, arg0: bool) -> None:
         self.disable_gravity = arg0
 
-    # def set_inertia(self, arg0: numpy.ndarray[numpy.float32, _Shape, _Shape[3]]) -> None: ...
+    def set_inertia(self, arg0: Array):
+        self.inertia = arg0
+
     def set_linear_damping(self, damping: float) -> None:
         self.linear_damping = damping
 
@@ -242,14 +246,19 @@ class PhysxRigidBodyComponentStruct(PhysxRigidBaseComponentStruct[T], Generic[T]
         for rb in self._bodies:
             rb.disable_gravity = arg1
 
-    # @property
-    # def inertia(self) -> numpy.ndarray[numpy.float32, _Shape, _Shape[3]]:
-    #     """
-    #     :type: numpy.ndarray[numpy.float32, _Shape, _Shape[3]]
-    #     """
-    # @inertia.setter
-    # def inertia(self, arg1: numpy.ndarray[numpy.float32, _Shape, _Shape[3]]) -> None:
-    #     pass
+    @property
+    def inertia(self) -> torch.Tensor:
+        """
+        :type: numpy.ndarray[numpy.float32, _Shape, _Shape[3]]
+        """
+        return torch.tensor([body.inertia for body in self._bodies])
+
+    @inertia.setter
+    @before_gpu_init
+    def inertia(self, arg1: Array) -> None:
+        for i, body in enumerate(self._bodies):
+            body.inertia = arg1[i]
+
     @property
     def linear_damping(self) -> torch.Tensor:
         return torch.tensor([body.linear_damping for body in self._bodies])
