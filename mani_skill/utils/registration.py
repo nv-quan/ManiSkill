@@ -160,9 +160,9 @@ class TimeLimitWrapper(gym.Wrapper):
     def step(self, action):
         observation, reward, terminated, truncated, info = self.env.step(action)
         if self._max_episode_steps is not None:
-            truncated = self.base_env.elapsed_steps >= self._max_episode_steps
+            truncated |= (self.base_env.elapsed_steps >= self._max_episode_steps)
         else:
-            truncated = torch.zeros(
+            truncated |= torch.zeros(
                 (self.base_env.num_envs,), dtype=torch.bool, device=self.base_env.device
             )
         return observation, reward, terminated, truncated, info
